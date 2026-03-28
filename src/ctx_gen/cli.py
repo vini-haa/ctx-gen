@@ -130,6 +130,41 @@ def analyze(
             f"\n[bold]Entry points:[/bold] {', '.join(structure.entry_points)}"
         )
 
+    # AST analysis
+    from ctx_gen.scanner.ast_analyzer import ASTAnalyzer
+
+    console.print("\n[bold]Analyzing code structure (AST)...[/bold]")
+    code = ASTAnalyzer(path).run()
+
+    if code.functions:
+        exported = [f for f in code.functions if f.is_exported]
+        console.print(
+            f"  Functions: {len(code.functions)} total, {len(exported)} exported"
+        )
+        if exported[:10]:
+            table = Table(title="Top Exported Functions")
+            table.add_column("Name", style="cyan")
+            table.add_column("File")
+            table.add_column("Line", justify="right")
+            for fn in exported[:10]:
+                table.add_row(fn.name, fn.file_path, str(fn.line))
+            console.print(table)
+
+    if code.classes:
+        console.print(f"  Classes: {len(code.classes)}")
+        table = Table(title="Classes")
+        table.add_column("Name", style="cyan")
+        table.add_column("File")
+        table.add_column("Methods", justify="right")
+        for cls in code.classes[:10]:
+            table.add_row(cls.name, cls.file_path, str(len(cls.methods)))
+        console.print(table)
+
+    if code.patterns:
+        console.print("\n[bold]Detected Patterns:[/bold]")
+        for pattern in code.patterns:
+            console.print(f"  - {pattern}")
+
 
 @app.command()
 def generate(
