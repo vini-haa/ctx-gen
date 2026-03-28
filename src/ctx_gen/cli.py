@@ -109,6 +109,27 @@ def analyze(
     if metadata.env_vars:
         console.print(f"\n[bold]Env vars:[/bold] {', '.join(metadata.env_vars)}")
 
+    # Directory structure
+    from ctx_gen.scanner.structure import StructureAnalyzer
+
+    structure = StructureAnalyzer(path, frameworks=metadata.frameworks).run()
+
+    console.print("\n[bold]Directory Structure:[/bold]")
+    console.print(f"```\n{structure.tree}\n```")
+
+    if structure.key_directories:
+        table = Table(title="Key Directories")
+        table.add_column("Directory", style="cyan")
+        table.add_column("Description")
+        for dir_path, desc in structure.key_directories.items():
+            table.add_row(dir_path, desc)
+        console.print(table)
+
+    if structure.entry_points:
+        console.print(
+            f"\n[bold]Entry points:[/bold] {', '.join(structure.entry_points)}"
+        )
+
 
 @app.command()
 def generate(
