@@ -329,8 +329,72 @@ def drift(
         console.print(f"[red]Error:[/red] {path} is not a directory.")
         raise typer.Exit(1)
 
+    from ctx_gen.drift.checker import DriftChecker
+    from ctx_gen.models import ProjectAnalysis
+    from ctx_gen.scanner.ast_analyzer import ASTAnalyzer
+    from ctx_gen.scanner.detector import Detector
+    from ctx_gen.scanner.git_analyzer import GitAnalyzer
+    from ctx_gen.scanner.structure import StructureAnalyzer
+    from rich.table import Table
+
     console.print(Panel(f"Checking drift in [bold]{path}[/bold]...", title="ctx-gen"))
-    console.print("[yellow]Not implemented yet.[/yellow]")
+
+    # Run analysis
+    metadata = Detector(path).run()
+    structure = StructureAnalyzer(path, frameworks=metadata.frameworks).run()
+    code = ASTAnalyzer(path).run()
+    git_info = GitAnalyzer(path).run()
+
+    analysis = ProjectAnalysis(
+        metadata=metadata,
+        structure=structure,
+        code=code,
+        git=git_info,
+    )
+
+    checker = DriftChecker(path, analysis)
+    reports = checker.run()
+
+    if not reports:
+        console.print("[dim]No context files found to check.[/dim]")
+        return
+
+    has_any_issues = False
+    for report in reports:
+        if not report.has_issues:
+            console.print(f"\n[green]{report.file_path}[/green] -- no drift detected")
+            continue
+
+        has_any_issues = True
+        staleness_color = (
+            "green"
+            if report.staleness_score < 0.3
+            else "yellow"
+            if report.staleness_score < 0.6
+            else "red"
+        )
+        console.print(
+            f"\n[bold]{report.file_path}[/bold] "
+            f"(staleness: [{staleness_color}]{report.staleness_score:.0%}[/{staleness_color}])"
+        )
+
+        table = Table()
+        table.add_column("Category", style="cyan")
+        table.add_column("Severity")
+        table.add_column("Issue")
+        for item in report.items:
+            sev_color = {"error": "red", "warning": "yellow", "info": "dim"}.get(
+                item.severity, "white"
+            )
+            table.add_row(
+                item.category,
+                f"[{sev_color}]{item.severity}[/{sev_color}]",
+                item.message,
+            )
+        console.print(table)
+
+    if not has_any_issues:
+        console.print("\n[green]All context files are up to date![/green]")
 
 
 if __name__ == "__main__":
