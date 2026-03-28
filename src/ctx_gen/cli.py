@@ -47,8 +47,67 @@ def analyze(
         console.print(f"[red]Error:[/red] {path} is not a directory.")
         raise typer.Exit(1)
 
+    from ctx_gen.scanner.detector import Detector
+    from rich.table import Table
+
     console.print(Panel(f"Analyzing [bold]{path}[/bold]...", title="ctx-gen"))
-    console.print("[yellow]Not implemented yet.[/yellow]")
+
+    detector = Detector(path)
+    metadata = detector.run()
+
+    if json_output:
+        console.print_json(metadata.model_dump_json(indent=2))
+        return
+
+    # Project name
+    console.print(f"\n[bold green]{metadata.name}[/bold green]\n")
+
+    # Languages
+    if metadata.languages:
+        table = Table(title="Languages")
+        table.add_column("Language", style="cyan")
+        table.add_column("Files", justify="right")
+        table.add_column("%", justify="right")
+        table.add_column("Extensions")
+        for lang in metadata.languages:
+            table.add_row(
+                lang.name,
+                str(lang.file_count),
+                f"{lang.percentage}%",
+                ", ".join(lang.extensions),
+            )
+        console.print(table)
+
+    # Frameworks
+    if metadata.frameworks:
+        table = Table(title="Frameworks")
+        table.add_column("Name", style="cyan")
+        table.add_column("Version")
+        table.add_column("Category")
+        table.add_column("Detected by")
+        for fw in metadata.frameworks:
+            table.add_row(fw.name, fw.version or "-", fw.category, fw.detected_by)
+        console.print(table)
+
+    # Package managers
+    if metadata.package_managers:
+        managers = ", ".join(
+            f"{pm.name} ({pm.config_file})" for pm in metadata.package_managers
+        )
+        console.print(f"\n[bold]Package managers:[/bold] {managers}")
+
+    # Build commands
+    if metadata.build_commands:
+        table = Table(title="Build Commands")
+        table.add_column("Name", style="cyan")
+        table.add_column("Command")
+        for cmd in metadata.build_commands[:10]:
+            table.add_row(cmd.name, cmd.command)
+        console.print(table)
+
+    # Env vars
+    if metadata.env_vars:
+        console.print(f"\n[bold]Env vars:[/bold] {', '.join(metadata.env_vars)}")
 
 
 @app.command()
