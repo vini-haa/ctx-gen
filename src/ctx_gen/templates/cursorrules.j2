@@ -1,0 +1,52 @@
+{% if metadata.languages %}
+You are working on {{ metadata.name }}{% if primary_frameworks %}, a {{ primary_frameworks }} project{% endif %}.
+Languages: {{ metadata.languages | map(attribute='name') | join(', ') }}.
+{% endif %}
+
+{% if 'TypeScript' in lang_names %}
+TypeScript rules:
+- Strict TypeScript, no explicit `any`
+- Use `interface` for object shapes, `const` over `let`
+- async/await, named exports, functional components
+{% endif %}
+
+{% if 'Python' in lang_names %}
+Python rules:
+- Type hints on all functions
+- f-strings, pathlib.Path, context managers
+- Google-style docstrings
+{% endif %}
+
+{% if 'Go' in lang_names %}
+Go rules:
+- Handle errors explicitly
+- Accept interfaces, return structs
+- Table-driven tests
+{% endif %}
+
+{% if code.patterns %}
+Architecture patterns in this project:
+{% for pattern in code.patterns %}
+- {{ pattern }}
+{% endfor %}
+{% endif %}
+
+{% if structure.key_directories %}
+Key directories:
+{% for dir_path, desc in structure.key_directories.items() %}
+- {{ dir_path }} = {{ desc }}
+{% endfor %}
+{% endif %}
+
+{% if metadata.build_commands %}
+Commands:
+{% for cmd in metadata.build_commands[:6] %}
+- {{ cmd.command }} ({{ cmd.name }})
+{% endfor %}
+{% endif %}
+
+General rules:
+- Follow existing code patterns and conventions
+- Never hardcode secrets or credentials
+- Validate inputs at system boundaries
+- Write descriptive commit messages

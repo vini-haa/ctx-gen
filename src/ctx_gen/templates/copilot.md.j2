@@ -1,0 +1,40 @@
+# Copilot Instructions -- {{ metadata.name }}
+
+{% if primary_frameworks %}
+This is a {{ primary_frameworks }} project.
+{% endif %}
+
+## Tech Stack
+{% for fw in metadata.frameworks %}
+- {{ fw.name }}{% if fw.version %} {{ fw.version }}{% endif %}
+
+{% endfor %}
+
+{% if 'TypeScript' in lang_names %}
+## TypeScript Conventions
+- Use strict TypeScript (no `any`)
+- Prefer `interface` over `type` for objects
+- Use `const` by default, `let` only when needed
+- async/await over Promises
+- Named exports preferred
+{% endif %}
+
+{% if 'Python' in lang_names %}
+## Python Conventions
+- Type hints on all function signatures
+- Use f-strings for formatting
+- pathlib.Path for file operations
+- Google-style docstrings
+{% endif %}
+
+{% if code.patterns %}
+## Patterns Used
+{% for pattern in code.patterns %}
+- {{ pattern }}
+{% endfor %}
+{% endif %}
+
+## Security
+- Never hardcode secrets, tokens, or API keys
+- Sanitize all user input
+- Use parameterized queries for database operations

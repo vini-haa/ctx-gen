@@ -275,23 +275,38 @@ def generate(
             target = gen.write(out)
             generated_files.append(str(target))
 
-    if "claude" in formats or "all" in formats:
+    if "agents" in formats:
+        from ctx_gen.generators.cursorrules import AgentsMdGenerator
+
+        gen = AgentsMdGenerator(analysis)
+        if not dry_run:
+            generated_files.append(str(gen.write(out)))
+
+    if "cursorrules" in formats:
+        from ctx_gen.generators.cursorrules import CursorRulesGenerator
+
+        gen = CursorRulesGenerator(analysis)
+        if not dry_run:
+            generated_files.append(str(gen.write(out)))
+
+    if "copilot" in formats:
+        from ctx_gen.generators.cursorrules import CopilotGenerator
+
+        gen = CopilotGenerator(analysis)
+        if not dry_run:
+            generated_files.append(str(gen.write(out)))
+
+    # Generate .claude/ ecosystem (agents, rules, hooks) when claude format is selected
+    if "claude" in formats:
         from ctx_gen.generators.agents import AgentsGenerator
         from ctx_gen.generators.rules import RulesGenerator
         from ctx_gen.generators.hooks import HooksGenerator
 
         if not dry_run:
-            # Generate agents
-            agent_files = AgentsGenerator(analysis).write(out)
-            for f in agent_files:
+            for f in AgentsGenerator(analysis).write(out):
                 generated_files.append(str(f))
-
-            # Generate rules
-            rule_files = RulesGenerator(analysis).write(out)
-            for f in rule_files:
+            for f in RulesGenerator(analysis).write(out):
                 generated_files.append(str(f))
-
-            # Generate hooks (only if settings.json doesn't exist)
             hooks_file = HooksGenerator(analysis).write(out)
             if hooks_file:
                 generated_files.append(str(hooks_file))
