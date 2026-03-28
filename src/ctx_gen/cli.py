@@ -231,11 +231,58 @@ def generate(
         console.print(f"[red]Error:[/red] {path} is not a directory.")
         raise typer.Exit(1)
 
+    from ctx_gen.generators.claude import ClaudeGenerator
+    from ctx_gen.scanner.ast_analyzer import ASTAnalyzer
+    from ctx_gen.scanner.detector import Detector
+    from ctx_gen.scanner.git_analyzer import GitAnalyzer
+    from ctx_gen.scanner.structure import StructureAnalyzer
+    from ctx_gen.models import ProjectAnalysis
+
+    out = output_dir.resolve() if output_dir else path
+    formats = (
+        format
+        if "all" not in format
+        else ["claude", "agents", "cursorrules", "copilot"]
+    )
+
     console.print(
         Panel(f"Generating context for [bold]{path}[/bold]...", title="ctx-gen")
     )
-    console.print(f"  Formats: {', '.join(format)}")
-    console.print("[yellow]Not implemented yet.[/yellow]")
+    console.print(f"  Formats: {', '.join(formats)}")
+
+    # Run full analysis
+    console.print("  [dim]Running analysis...[/dim]")
+    metadata = Detector(path).run()
+    structure = StructureAnalyzer(path, frameworks=metadata.frameworks).run()
+    code = ASTAnalyzer(path).run()
+    git_info = GitAnalyzer(path).run()
+
+    analysis = ProjectAnalysis(
+        metadata=metadata,
+        structure=structure,
+        code=code,
+        git=git_info,
+    )
+
+    generated_files: list[str] = []
+
+    if "claude" in formats:
+        gen = ClaudeGenerator(analysis)
+        if dry_run:
+            console.print("\n[bold]CLAUDE.md preview:[/bold]")
+            console.print(gen.generate())
+        else:
+            target = gen.write(out)
+            generated_files.append(str(target))
+
+    # TODO: other generators (agents, cursorrules, copilot) in Phase 6-7
+
+    if generated_files:
+        console.print(f"\n[green]Generated {len(generated_files)} file(s):[/green]")
+        for f in generated_files:
+            console.print(f"  - {f}")
+    elif not dry_run:
+        console.print("[yellow]No files generated.[/yellow]")
 
 
 @app.command()
