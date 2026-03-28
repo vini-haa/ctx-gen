@@ -275,7 +275,26 @@ def generate(
             target = gen.write(out)
             generated_files.append(str(target))
 
-    # TODO: other generators (agents, cursorrules, copilot) in Phase 6-7
+    if "claude" in formats or "all" in formats:
+        from ctx_gen.generators.agents import AgentsGenerator
+        from ctx_gen.generators.rules import RulesGenerator
+        from ctx_gen.generators.hooks import HooksGenerator
+
+        if not dry_run:
+            # Generate agents
+            agent_files = AgentsGenerator(analysis).write(out)
+            for f in agent_files:
+                generated_files.append(str(f))
+
+            # Generate rules
+            rule_files = RulesGenerator(analysis).write(out)
+            for f in rule_files:
+                generated_files.append(str(f))
+
+            # Generate hooks (only if settings.json doesn't exist)
+            hooks_file = HooksGenerator(analysis).write(out)
+            if hooks_file:
+                generated_files.append(str(hooks_file))
 
     if generated_files:
         console.print(f"\n[green]Generated {len(generated_files)} file(s):[/green]")
