@@ -165,6 +165,46 @@ def analyze(
         for pattern in code.patterns:
             console.print(f"  - {pattern}")
 
+    # Git analysis
+    from ctx_gen.scanner.git_analyzer import GitAnalyzer
+
+    console.print("\n[bold]Analyzing git history...[/bold]")
+    git_info = GitAnalyzer(path).run()
+
+    if git_info:
+        console.print(f"  Commits: {git_info.total_commits}")
+        console.print(f"  Branch: {git_info.default_branch}")
+        conv = git_info.conventions
+        if conv.uses_conventional:
+            top_prefixes = ", ".join(
+                f"{k}({v})" for k, v in list(conv.prefix_counts.items())[:5]
+            )
+            console.print(f"  Conventional commits: {top_prefixes}")
+        console.print(f"  Commit language: {conv.language}")
+
+        if git_info.contributors:
+            table = Table(title="Contributors")
+            table.add_column("Name", style="cyan")
+            table.add_column("Commits", justify="right")
+            for c in git_info.contributors[:5]:
+                table.add_row(c.name, str(c.commit_count))
+            console.print(table)
+
+        if git_info.hotspots:
+            table = Table(title="Hotspots (most changed files)")
+            table.add_column("File", style="cyan")
+            table.add_column("Changes", justify="right")
+            for hs in git_info.hotspots[:10]:
+                table.add_row(hs.path, str(hs.change_count))
+            console.print(table)
+
+        if git_info.recent_activity:
+            console.print("\n[bold]Recent Activity:[/bold]")
+            for activity in git_info.recent_activity[:5]:
+                console.print(f"  - {activity}")
+    else:
+        console.print("  [dim]No git repository found.[/dim]")
+
 
 @app.command()
 def generate(
